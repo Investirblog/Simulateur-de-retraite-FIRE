@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulateur de retraite FIRE</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Styles CSS pour le simulateur FIRE */
+        body { font-family: 'Source Sans Pro', sans-serif; background-color: #f7f7f7; padding: 10px; }
+        .fire-container { max-width:600px; margin:auto; padding:20px; background:#fff; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.08); }
+        .fire-container h2 { text-align:center; margin-bottom:24px; color: #FF5733; }
+        .fire-container label { display: block; margin-top: 10px; font-weight: 600; }
+        .fire-container input[type="number"] { width:100%; padding:10px; margin:6px 0; border:1px solid #ddd; border-radius:8px; box-sizing: border-box; }
+        .fire-container button { width:100%; padding:12px; background:#007BFF; color:white; border:none; border-radius:10px; cursor:pointer; font-size:16px; margin-top:10px; transition: background-color 0.3s; }
+        .fire-container button:hover { background-color: #0056b3; }
+        #fireResultat { margin-top:20px; font-weight:bold; text-align:center; line-height: 1.6; padding: 10px; border: 1px dashed #ccc; border-radius: 6px;}
+        #fireChart { margin-top:20px; max-height:400px; }
+    </style>
+</head>
+<body>
+
+<div class="fire-container">
+    <h2 style="text-align:center;margin-bottom:24px;">🔥 Simulateur de retraite FIRE</h2>
+    
+    <label for="fireDepenses">Dépenses annuelles visées (€):</label>
+    <input type="number" id="fireDepenses" value="25000">
+    
+    <label for="fireTaux">Taux de retrait (%):</label>
+    <input type="number" id="fireTaux" value="4" step="0.1">
+    
+    <label for="fireCapital">Capital déjà accumulé (€):</label>
+    <input type="number" id="fireCapital" value="0">
+    
+    <label for="fireEpargne">Épargne mensuelle (€):</label>
+    <input type="number" id="fireEpargne" value="500">
+    
+    <label for="fireRendement">Rendement annuel estimé (%):</label>
+    <input type="number" id="fireRendement" value="5" step="0.1">
+    
+    <label for="fireAnnees">Durée de projection (années):</label>
+    <input type="number" id="fireAnnees" value="30">
+    
+    <button onclick="calculerFIRE()">
+        Calculer
+    </button>
+    
+    <div id="fireResultat"></div>
+    
+    <canvas id="fireChart"></canvas>
+</div>
+
+<script>
+function calculerFIRE() {
+    let depenses = parseFloat(document.getElementById("fireDepenses").value);
+    let tauxRetrait = parseFloat(document.getElementById("fireTaux").value) / 100;
+    let capitalInit = parseFloat(document.getElementById("fireCapital").value);
+    let epargneMensuelle = parseFloat(document.getElementById("fireEpargne").value);
+    let rendement = parseFloat(document.getElementById("fireRendement").value) / 100;
+    let annees = parseInt(document.getElementById("fireAnnees").value);
+
+    // Vérification des entrées de base
+    if (isNaN(depenses) || isNaN(tauxRetrait) || tauxRetrait <= 0) {
+        document.getElementById("fireResultat").innerHTML = "Veuillez entrer des valeurs valides (Taux de retrait > 0).";
+        if (window.fireChart instanceof Chart) { window.fireChart.destroy(); }
+        return;
+    }
+
+    // Capital requis pour FIRE (règle des 25 ou 1/tauxRetrait)
+    let capitalFIRE = depenses / tauxRetrait;
+
+    // Projection
+    let capital = capitalInit;
+    let evolution = [];
+    let labels = [];
+    for (let an = 1; an <= annees; an++) {
+        for (let mois = 1; mois <= 12; mois++) {
+            capital += epargneMensuelle;
+            capital *= (1 + rendement / 12);
+        }
+        evolution.push(capital.toFixed(2));
+        labels.push("Année " + an);
+    }
+
+    document.getElementById("fireResultat").innerHTML = 
+        "🎯 **Capital minimum requis pour FIRE :** <b>" + capitalFIRE.toLocaleString("fr-FR", { minimumFractionDigits: 0 }) + " €</b><br>" +
+        "📈 **Capital projeté dans " + annees + " ans :** <b>" + capital.toLocaleString("fr-FR", { minimumFractionDigits: 0 }) + " €</b>";
+
+    // Graphique
+    const ctx = document.getElementById("fireChart").getContext("2d");
+    if (window.fireChart instanceof Chart) {
+        window.fireChart.destroy();
+    }
+    
+    // Ajout d'une ligne pour le Capital FIRE requis
+    const fireLineData = labels.map(() => capitalFIRE.toFixed(2));
+
+    window.fireChart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Évolution du capital (€)",
+                data: evolution,
+                borderColor: "#007BFF",
+                backgroundColor: "rgba(0,123,255,0.2)",
+                fill: true,
+                tension: 0.25,
+                order: 2
+            },
+            {
+                label: "Objectif FIRE (€)",
+                data: fireLineData,
+                borderColor: "#FF5733",
+                borderDash: [5, 5],
+                backgroundColor: "rgba(255, 87, 51, 0)",
+                pointRadius: 0,
+                fill: false,
+                order: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' },
+                tooltip: { mode: 'index', intersect: false }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+window.onload = calculerFIRE;
+</script>
+</body>
+</html>
